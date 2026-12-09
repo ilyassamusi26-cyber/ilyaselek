@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zombie Survival: Last Stand</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#eaf1f1;font:15px system-ui;overflow:hidden}canvas{display:block;background:#26352d;width:100vw;height:100vh}#hud{position:fixed;left:16px;top:14px;background:#07110ddd;border:1px solid #60756b;border-radius:12px;padding:12px;min-width:210px;line-height:1.7}#help{position:fixed;right:16px;top:14px;background:#07110ddd;padding:12px;border-radius:12px;border:1px solid #60756b;max-width:260px}#center{position:fixed;inset:0;display:grid;place-items:center;background:#050909bb}#panel{background:#111e1b;border:1px solid #80958a;border-radius:18px;padding:26px;max-width:440px;text-align:center;box-shadow:0 20px 70px #000}button{background:#b5d56a;border:0;padding:12px 22px;border-radius:9px;font-weight:800;cursor:pointer;color:#172015;font-size:16px}.bar{height:9px;background:#34433b;border-radius:9px;overflow:hidden}.fill{height:100%;background:#a5d65b;width:100%}#mobile{position:fixed;bottom:18px;left:18px;display:none;gap:8px}#mobile button{opacity:.8;padding:16px}@media(max-width:700px){#help{display:none}#mobile{display:flex}}
+</style></head><body><canvas id="game"></canvas>
+<div id="hud">🧍 Survivor <b id="day">Hari 1</b><br>❤️ HP <span id="hp">100</span><div class="bar"><div class="fill" id="health"></div></div>🔫 Ammo: <span id="ammo">24</span> | 🧟 Kills: <span id="kills">0</span><br>🧰 Medkit: <span id="med">1</span><br><span id="status">Cari suplai dan bertahan!</span></div>
+<div id="help"><b>ZOMBIE SURVIVAL: LAST STAND</b><br>WASD / tombol panah: bergerak<br>Mouse: arah & tembak (klik)<br>R: isi ulang • E: ambil suplai<br>Tujuan: bertahan selama mungkin.<br><small>Bangunan, jalan, pepohonan, loot dan zombie dibuat secara prosedural.</small></div>
+<div id="center"><div id="panel"><h1>🧟 LAST STAND</h1><p>Survive the outbreak. Jelajahi kota, kumpulkan suplai, dan jangan biarkan zombie mendekat.</p><p>WASD bergerak • Mouse klik menembak • R reload • E loot</p><button id="start">MULAI BERTAHAN</button></div></div>
+<div id="mobile"><button data-k="w">↑</button><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button><button id="fire">🔥</button></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,playing=false,player,zombies=[],bullets=[],loot=[],keys={},mouse={x:0,y:0,down:false},kills=0,ammo=24,reload=0,med=1,day=1,frame=0;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function init(){player={x:0,y:0,hp:100,speed:2.6,angle:0};zombies=[];bullets=[];loot=[];kills=0;ammo=24;med=1;frame=0;for(let i=0;i<22;i++)spawnZ();for(let i=0;i<18;i++)loot.push({x:rand(-1000,1000),y:rand(-1000,1000),type:Math.random()<.5?'ammo':'med'});playing=true;document.getElementById('center').style.display='none'}
+function spawnZ(){let a=rand(0,Math.PI*2),r=rand(440,850);zombies.push({x:player.x+Math.cos(a)*r,y:player.y+Math.sin(a)*r,hp:3,s:rand(.55,.9),bite:0})}
+function world(x,y){return{x:x-player.x+W/2,y:y-player.y+H/2}}
+function draw(){ctx.fillStyle='#26352d';ctx.fillRect(0,0,W,H);let ox=W/2-player.x,oy=H/2-player.y;
+ // grid and roads
+ ctx.strokeStyle='#34463a';ctx.lineWidth=1;for(let x=Math.floor((player.x-W/2)/100)*100;x<player.x+W/2+100;x+=100){ctx.beginPath();ctx.moveTo(x+ox,0);ctx.lineTo(x+ox,H);ctx.stroke()}for(let y=Math.floor((player.y-H/2)/100)*100;y<player.y+H/2+100;y+=100){ctx.beginPath();ctx.moveTo(0,y+oy);ctx.lineTo(W,y+oy);ctx.stroke()}
+ // city blocks/buildings
+ for(let x=Math.floor((player.x-W/2)/320)*320;x<player.x+W/2+320;x+=320)for(let y=Math.floor((player.y-H/2)/320)*320;y<player.y+H/2+320;y+=320){let p=world(x+35,y+35);ctx.fillStyle='#4a5149';ctx.fillRect(p.x,p.y,220,210);ctx.fillStyle='#68756a';ctx.fillRect(p.x+10,p.y+12,200,7);ctx.fillStyle='#222d29';for(let i=0;i<4;i++)for(let j=0;j<3;j++)ctx.fillRect(p.x+25+i*45,p.y+35+j*48,22,18);ctx.strokeStyle='#8b9b87';ctx.strokeRect(p.x,p.y,220,210)}
+ // trees scattered
+ for(let i=0;i<45;i++){let tx=Math.floor(player.x/160)*160+rand(-W,W),ty=Math.floor(player.y/160)*160+rand(-H,H),p=world(tx,ty);ctx.fillStyle='#17251b';ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.fill();ctx.fillStyle='#426b3c';ctx.beginPath();ctx.arc(p.x-3,p.y-4,10,0,7);ctx.fill()}
+ loot.forEach(l=>{let p=world(l.x,l.y);ctx.fillStyle=l.type==='ammo'?'#e7c75a':'#5dd5a0';ctx.fillRect(p.x-8,p.y-8,16,16);ctx.fillStyle='#111';ctx.fillText(l.type==='ammo'?'A':'+',p.x-4,p.y+4)});
+ bullets.forEach(b=>{let p=world(b.x,b.y);ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()});
+ zombies.forEach(z=>{let p=world(z.x,z.y);ctx.fillStyle='#a3b77a';ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.fill();ctx.fillStyle='#5a2926';ctx.fillRect(p.x-6,p.y-3,3,3);ctx.fillRect(p.x+4,p.y-3,3,3);ctx.fillStyle='#172018';ctx.fillRect(p.x-15,p.y-21,30,4);ctx.fillStyle='#d75b4a';ctx.fillRect(p.x-15,p.y-21,30*z.hp/3,4)});
+ ctx.save();ctx.translate(W/2,H/2);ctx.rotate(player.angle);ctx.fillStyle='#5db8d5';ctx.fillRect(-12,-10,25,20);ctx.fillStyle='#ddd';ctx.fillRect(4,-3,20,6);ctx.restore();
+ // vignette
+ let g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'transparent');g.addColorStop(1,'#05080699');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function shoot(){if(ammo<=0||reload>0)return;ammo--;let a=player.angle;bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*9,vy:Math.sin(a)*9,life:55});}
+function update(){if(!playing)return;frame++;let dx=0,dy=0;if(keys.w||keys.ArrowUp)dy--;if(keys.s||keys.ArrowDown)dy++;if(keys.a||keys.ArrowLeft)dx--;if(keys.d||keys.ArrowRight)dx++;let l=Math.hypot(dx,dy)||1;player.x+=dx/l*player.speed;player.y+=dy/l*player.speed;player.angle=Math.atan2(mouse.y-H/2,mouse.x-W/2);if(mouse.down&&frame%9===0)shoot();if(reload>0)reload--;if(frame%800===0){day++;for(let i=0;i<7;i++)spawnZ()}
+ bullets=bullets.filter(b=>b.life-->0);bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;zombies.forEach(z=>{if(Math.hypot(z.x-b.x,z.y-b.y)<17&&z.hp>0){z.hp--;b.life=0;if(z.hp<=0)kills++}})});
+ zombies=zombies.filter(z=>z.hp>0);zombies.forEach(z=>{let d=dist(z,player);if(d>17){z.x+=(player.x-z.x)/d*z.s;z.y+=(player.y-z.y)/d*z.s}else if(frame%40===0)player.hp-=7});
+ loot=loot.filter(l=>{if(dist(l,player)<30){if(l.type==='ammo')ammo+=12;else med=Math.min(4,med+1);return false}return true});
+ if(player.hp<=0){player.hp=0;playing=false;document.getElementById('center').style.display='grid';document.querySelector('#panel h1').textContent='GAME OVER';document.querySelector('#panel p').textContent='Kamu bertahan sampai hari '+day+' dan mengalahkan '+kills+' zombie.';document.getElementById('start').textContent='MAIN LAGI'}
+ document.getElementById('hp').textContent=Math.ceil(player.hp);document.getElementById('health').style.width=player.hp+'%';document.getElementById('ammo').textContent=ammo;document.getElementById('kills').textContent=kills;document.getElementById('med').textContent=med;document.getElementById('day').textContent='Hari '+day;document.getElementById('status').textContent=zombies.length+' zombie berkeliaran';
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+document.getElementById('start').onclick=()=>{day=1;init()};addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='r'&&reload===0){reload=75;setTimeout(()=>{ammo=24;reload=0},900)}if(e.key.toLowerCase()==='e'&&med>0){player.hp=Math.min(100,player.hp+35);med--}});addEventListener('keyup',e=>keys[e.key]=false);c.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});c.addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=()=>keys[b.dataset.k]=false});document.getElementById('fire').onpointerdown=()=>{mouse.down=true};document.getElementById('fire').onpointerup=()=>mouse.down=false;
+</script></body></html>
