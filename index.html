@@ -8,7 +8,7 @@
 <div id="center"><div id="panel"><h1>🧟 LAST STAND</h1><p>Survive the outbreak. Jelajahi kota, kumpulkan suplai, dan jangan biarkan zombie mendekat.</p><p>WASD bergerak • Mouse klik menembak • R reload • E loot</p><button id="start">MULAI BERTAHAN</button></div></div>
 <div id="mobile"><button data-k="w">↑</button><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button><button id="fire">🔥</button></div>
 <script>
-const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,playing=false,player,zombies=[],bullets=[],loot=[],keys={},mouse={x:0,y:0,down:false},kills=0,ammo=24,reload=0,med=1,day=1,frame=0;
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,playing=false,player={x:0,y:0,hp:100,speed:2.6,angle:0},zombies=[],bullets=[],loot=[],keys={},mouse={x:0,y:0,down:false},kills=0,ammo=24,reload=0,med=1,day=1,frame=0;
 function resize(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',resize);resize();
 function rand(a,b){return a+Math.random()*(b-a)}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function init(){player={x:0,y:0,hp:100,speed:2.6,angle:0};zombies=[];bullets=[];loot=[];kills=0;ammo=24;med=1;frame=0;for(let i=0;i<22;i++)spawnZ();for(let i=0;i<18;i++)loot.push({x:rand(-1000,1000),y:rand(-1000,1000),type:Math.random()<.5?'ammo':'med'});playing=true;document.getElementById('center').style.display='none'}
